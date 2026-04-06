@@ -1,7 +1,7 @@
 # CampusConnect
 
-**Öğrenci:** Ad Soyad
-**Okul No:** 2021XXX
+**Öğrenci:** Rabia Handil
+**Okul No:** 24080410008
 
 Üniversite etkinlik platformu — NestJS + Go polyglot backend. Öğrenci topluluklarının etkinliklerini yönetebildiği, bildirim ve istatistik altyapısıyla güçlendirilmiş bir sistemdir.
 
