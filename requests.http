@@ -1,0 +1,262 @@
+### CampusConnect — Test İstekleri
+# VS Code "REST Client" eklentisi ile çalıştırın
+# Her ### bloğunun üstündeki "Send Request" butonuna tıklayın
+
+### ========== Değişkenler ==========
+@nestjs = http://localhost:3000
+@go = http://localhost:8080
+@apiKey = test-api-key-change-me
+@token = {{login.response.body.access_token}}
+
+### ========== REST API — NestJS ==========
+
+### G1.1 — Yeni kullanıcı oluştur (201 beklenir)
+POST {{nestjs}}/api/v1/users
+Content-Type: application/json
+
+{
+  "name": "Ali Yılmaz",
+  "email": "ali@test.com",
+  "password": "123456"
+}
+
+### G1.2 — Duplicate email (409 Conflict beklenir)
+POST {{nestjs}}/api/v1/users
+Content-Type: application/json
+
+{
+  "name": "Ali 2",
+  "email": "ali@test.com",
+  "password": "654321"
+}
+
+### G1.3 — Kullanıcı listesi (200 beklenir)
+GET {{nestjs}}/api/v1/users
+
+### G1.4 — Tekil kullanıcı güncelle (200 beklenir)
+PATCH {{nestjs}}/api/v1/users/1
+Content-Type: application/json
+
+{
+  "name": "Ali Yılmaz Güncellendi"
+}
+
+### G1.5 — Olmayan kullanıcı (404 beklenir)
+GET {{nestjs}}/api/v1/users/99999
+
+### G1.6 — Kullanıcı sil (200/204 beklenir)
+DELETE {{nestjs}}/api/v1/users/1
+
+### G8.1 — Register
+POST {{nestjs}}/api/v1/auth/register
+Content-Type: application/json
+
+{
+  "name": "Test User",
+  "email": "test@mail.com",
+  "password": "password123"
+}
+
+### G8.2 — Login (JWT token döner)
+# @name login
+POST {{nestjs}}/api/v1/auth/login
+Content-Type: application/json
+
+{
+  "email": "test@mail.com",
+  "password": "password123"
+}
+
+### G8.3 — Korumalı endpoint (JWT olmadan, 401 beklenir)
+POST {{nestjs}}/api/v1/events
+Content-Type: application/json
+
+{
+  "title": "Unauthorized"
+}
+
+### G8.4 & G5.1 — Korumalı endpoint (JWT ile, 201 beklenir). Bu webhook da tetiklemeli (Görev 5)
+POST {{nestjs}}/api/v1/events
+Content-Type: application/json
+Authorization: Bearer {{token}}
+
+{
+  "title": "Authorized Event & Webhook Trigger",
+  "description": "Görev 5.1 Webhook Test",
+  "category": "tech",
+  "city": "istanbul",
+  "date": "2025-07-01T10:00:00Z",
+  "maxParticipants": 30
+}
+
+### G2.1 — Event listesi pagination olmadan (varsayılan çalışmalı)
+GET {{nestjs}}/api/v1/events
+
+### G2.2 — Event listesi pagination
+GET {{nestjs}}/api/v1/events?page=1&limit=5
+
+### G2.3 — Kategori filtresi
+GET {{nestjs}}/api/v1/events?category=tech&city=istanbul
+
+### G2.4 — Sıralama (tarihe göre azalan)
+GET {{nestjs}}/api/v1/events?sort=date&order=desc
+
+### G2.5 — Tekil etkinlik getir
+GET {{nestjs}}/api/v1/events/1
+
+### G2.6 — Etkinlik güncelle
+PATCH {{nestjs}}/api/v1/events/1
+Content-Type: application/json
+Authorization: Bearer {{token}}
+
+{
+  "description": "Güncellenmiş açıklama"
+}
+
+### G2.7 — Etkinlik sil
+DELETE {{nestjs}}/api/v1/events/1
+Authorization: Bearer {{token}}
+
+### ========== GraphQL — NestJS ==========
+
+### G3.1 — GraphQL: Tüm event'ler
+POST {{nestjs}}/graphql
+Content-Type: application/json
+X-REQUEST-TYPE: GraphQL
+
+query {
+  events {
+    id
+    title
+    category
+    city
+    date
+  }
+}
+
+### G3.2 — GraphQL: Nested participants sorgusu (N+1 testi)
+POST {{nestjs}}/graphql
+Content-Type: application/json
+X-REQUEST-TYPE: GraphQL
+
+query {
+  event(id: 1) {
+    id
+    title
+    maxParticipants
+    participants {
+      id
+      name
+      email
+    }
+  }
+}
+
+### G3.3 — GraphQL: joinEvent mutation (variables ile)
+POST {{nestjs}}/graphql
+Content-Type: application/json
+Authorization: Bearer {{token}}
+X-REQUEST-TYPE: GraphQL
+
+mutation JoinEvent($eventId: ID!) {
+  joinEvent(eventId: $eventId) {
+    id
+    title
+    participants {
+      name
+    }
+  }
+}
+
+{
+  "eventId": "1"
+}
+
+### G3.4 — GraphQL: leaveEvent mutation
+POST {{nestjs}}/graphql
+Content-Type: application/json
+Authorization: Bearer {{token}}
+X-REQUEST-TYPE: GraphQL
+
+mutation LeaveEvent($eventId: ID!) {
+  leaveEvent(eventId: $eventId)
+}
+
+{
+  "eventId": "1"
+}
+
+### G3.5 — GraphQL: Kullanıcının katıldığı event'ler
+POST {{nestjs}}/graphql
+Content-Type: application/json
+Authorization: Bearer {{token}}
+X-REQUEST-TYPE: GraphQL
+
+query {
+  myEvents {
+    id
+    title
+    date
+  }
+}
+
+### G3.6 — GraphQL: createUser mutation
+POST {{nestjs}}/graphql
+Content-Type: application/json
+X-REQUEST-TYPE: GraphQL
+
+mutation CreateUser($input: CreateUserInput!) {
+  createUser(input: $input) {
+    id
+    name
+    email
+  }
+}
+
+{
+  "input": {
+    "name": "Ayşe Demir",
+    "email": "ayse@test.com",
+    "password": "secret123"
+  }
+}
+
+### ========== REST API — Go Service ==========
+
+### G6.1 — Go Analytics: En popüler event'ler
+GET {{go}}/api/v1/analytics/popular
+X-API-Key: {{apiKey}}
+
+### G6.2 — Go Analytics: Kategori dağılımı
+GET {{go}}/api/v1/analytics/categories
+X-API-Key: {{apiKey}}
+
+### G6.3 — Go Analytics: Haftalık katılım
+GET {{go}}/api/v1/analytics/weekly
+X-API-Key: {{apiKey}}
+
+### G7.1 — API Key yok (401 beklenir)
+GET {{go}}/api/v1/notifications
+
+### G7.2 — Yanlış API Key (401 beklenir)
+GET {{go}}/api/v1/notifications
+X-API-Key: wrong-key
+
+### G7.3 — Doğru API Key (200 beklenir)
+GET {{go}}/api/v1/notifications
+X-API-Key: {{apiKey}}
+
+### G5.2 — Webhook: Manuel event bildirim gönder
+# Normalde NestJS servisi buraya istek atar.
+POST {{go}}/api/v1/webhooks/events
+Content-Type: application/json
+X-API-Key: {{apiKey}}
+
+{
+  "event": "event.created",
+  "data": {
+    "id": 1,
+    "title": "Docker Workshop",
+    "date": "2025-07-15T12:00:00Z"
+  }
+}
